@@ -3,7 +3,12 @@
  *
  * One list, used by both the wallet top-up and the subscription request, so a
  * changed number cannot end up correct on one screen and stale on the other.
- * Update these when the business changes accounts.
+ * The assistant reads it too. Update these when the business changes accounts.
+ *
+ * On 3 Dec 2026 the business moved to a single number, 01923751463, for both
+ * bKash and Nagad, and dropped Rocket: a Rocket account is the mobile number
+ * plus a check digit the provider issues, and guessing that digit would have
+ * published an account number that money cannot reach.
  */
 export interface PaymentChannel {
   value: 'bkash' | 'nagad' | 'rocket' | 'bank' | 'cash';
@@ -20,23 +25,16 @@ export const PAYMENT_CHANNELS: PaymentChannel[] = [
   {
     value: 'bkash',
     label: 'বিকাশ',
-    number: '01792695939',
+    number: '01923751463',
     instruction: 'বিকাশ অ্যাপ বা *247# থেকে "সেন্ড মানি" করুন',
     accent: '#e2136e',
   },
   {
     value: 'nagad',
     label: 'নগদ',
-    number: '01792695939',
+    number: '01923751463',
     instruction: 'নগদ অ্যাপ বা *167# থেকে "সেন্ড মানি" করুন',
     accent: '#ec1c24',
-  },
-  {
-    value: 'rocket',
-    label: 'রকেট',
-    number: '017926959391',
-    instruction: 'রকেট অ্যাপ বা *322# থেকে "সেন্ড মানি" করুন',
-    accent: '#8c3494',
   },
   {
     value: 'cash',
@@ -61,9 +59,27 @@ export function isHandCash(method: string | undefined): boolean {
   return method === 'cash';
 }
 
+/**
+ * Names for methods that are not offered any more.
+ *
+ * The models still accept these values and old records may carry them, so an
+ * admin screen reading one must not fall through to the raw English word.
+ * Nothing in the database uses either as of 3 Dec 2026 — Rocket was taken off
+ * the list that day, and `bank` was never on it.
+ */
+const RETIRED_LABELS: Record<string, string> = {
+  rocket: 'রকেট',
+  bank: 'ব্যাংক',
+};
+
 /** "বিকাশ", "হ্যান্ড ক্যাশ" … — the raw value when it is not one of ours. */
 export function paymentLabel(method: string | undefined): string {
-  return PAYMENT_CHANNELS.find((c) => c.value === method)?.label ?? method ?? '—';
+  return (
+    PAYMENT_CHANNELS.find((c) => c.value === method)?.label ??
+    RETIRED_LABELS[method ?? ''] ??
+    method ??
+    '—'
+  );
 }
 
 /**

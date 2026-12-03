@@ -16,10 +16,14 @@ Atlas database was always called `fcs_meal_manager`.
 
 Support contact, in `Footer.tsx`, `NoticeBar.tsx`, `LegalDocument.tsx`,
 `CtaBand.tsx`, `Faq.tsx` and the login / subscription / forgot-password pages:
-**01410906862** and **ain19951995@gmail.com**. The numbers in
-`src/lib/payment.ts` are *not* this — those are the bKash / Nagad / Rocket
-accounts customers send money to, and they change only when the business
-changes accounts.
+**01410906862** and **ain19951995@gmail.com**. The number in
+`src/lib/payment.ts` is *not* this — that is the account customers send money
+to: **01923751463**, used for both bKash and Nagad since 3 Dec 2026, when
+Rocket was dropped from the list. One file holds it, read by the top-up form,
+the subscription request and the assistant, so it cannot be right on one
+screen and stale on another. Change it only when the business changes
+accounts, and never guess a Rocket account number — it is the mobile number
+plus a check digit the provider issues.
 
 ## Layout
 
