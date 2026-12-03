@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, Coffee, Moon, RefreshCw, Sun, UtensilsCrossed } from 'lucide-react';
-import { menuAPI, packageAPI, subscriptionAPI } from '@/lib/api';
+import { menuAPI, packageAPI, subscriptionAPI, zoneAPI } from '@/lib/api';
 import { useSession } from '@/lib/useSession';
 import SectionHeading from '@/components/ui/SectionHeading';
 import { bn, sortByMenuDay, taka, todayAndTomorrow } from '@/lib/format';
@@ -25,6 +25,25 @@ interface PackageType {
   name: string;
   title: string;
   isActive: boolean;
+}
+
+/**
+ * What one delivery costs, when every active zone charges the same.
+ *
+ * The visitor's own zone is not known here — this card is read before anyone
+ * logs in — so a single rate may only be named when there is genuinely one
+ * rate to name. Null means the zones disagree (or could not be read), and the
+ * copy falls back to saying a charge applies without putting a figure on it.
+ * Never a typed number: Zone.deliveryCharge is the only source, as everywhere
+ * else (see CLAUDE.md).
+ */
+function uniformCharge(
+  zones: { deliveryCharge?: number; isActive?: boolean }[]
+): number | null {
+  const rates = new Set(
+    zones.filter((z) => z.isActive !== false).map((z) => Number(z.deliveryCharge ?? 0))
+  );
+  return rates.size === 1 ? [...rates][0] : null;
 }
 
 /** The three meal slots, in the order they are eaten. */
@@ -81,12 +100,14 @@ const PRICE_COL = 'w-[76px] shrink-0 text-center';
  * prices: repeated on every row they read as clutter, stated once they read as
  * the difference between the columns.
  */
-function PriceHeadings() {
+function PriceHeadings({ delivery }: { delivery: number | null }) {
   return (
     <div className="hidden items-end justify-end gap-1.5 pt-3 @sm:flex">
       <p className={PRICE_COL}>
         <span className="block text-[11px] font-semibold text-ink-700">ক্যাশে</span>
-        <span className="block text-[10px] leading-tight text-ink-500">+ ডেলিভারি চার্জ</span>
+        <span className="block text-[10px] leading-tight text-ink-500">
+          {delivery === null ? '+ ডেলিভারি চার্জ' : `+ ${taka(delivery)} ডেলিভারি`}
+        </span>
       </p>
       <p className={PRICE_COL}>
         <span className="block text-[11px] font-semibold text-leaf-700">প্যাকেজে</span>
@@ -104,10 +125,12 @@ function MealRow({
   row,
   slot,
   compare,
+  delivery,
 }: {
   row: MenuDay | undefined;
   slot: (typeof SLOTS)[number];
   compare: boolean;
+  delivery: number | null;
 }) {
   const meal = mealOf(row, slot);
   return (
@@ -125,7 +148,7 @@ function MealRow({
         {meal.available && compare && (
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5 @sm:hidden">
             <span className="rounded-full bg-ink-100 px-2 py-0.5 text-xs font-bold text-ink-800">
-              ক্যাশে {taka(meal.cash)} + ডেলিভারি চার্জ
+              ক্যাশে {taka(meal.cash)} + {delivery === null ? 'ডেলিভারি চার্জ' : `${taka(delivery)} ডেলিভারি`}
             </span>
             <span className="rounded-full bg-leaf-100 px-2 py-0.5 text-xs font-bold text-leaf-700">
               প্যাকেজে {taka(meal.wallet)} · ফ্রি ডেলিভারি
@@ -157,12 +180,14 @@ function SpotlightCard({
   day,
   row,
   compare,
+  delivery,
   highlight,
 }: {
   title: string;
   day: string;
   row: MenuDay | undefined;
   compare: boolean;
+  delivery: number | null;
   highlight?: boolean;
 }) {
   return (
@@ -180,10 +205,10 @@ function SpotlightCard({
           <span className="rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">আজ</span>
         )}
       </header>
-      {compare && <PriceHeadings />}
+      {compare && <PriceHeadings delivery={delivery} />}
       <div className="divide-y divide-ink-100">
         {SLOTS.map((slot) => (
-          <MealRow key={slot.key} row={row} slot={slot} compare={compare} />
+          <MealRow key={slot.key} row={row} slot={slot} compare={compare} delivery={delivery} />
         ))}
       </div>
     </article>
@@ -265,6 +290,25 @@ export default function WeeklyMenu({ compact = false }: { compact?: boolean }) {
   const [subscribed, setSubscribed] = useState(false);
   /** Only someone who could still choose is shown both prices. */
   const compare = !subscribed;
+
+  /** The one delivery rate, when the zones agree on one. See uniformCharge. */
+  const [delivery, setDelivery] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await zoneAPI.getAllZones();
+        if (!cancelled && res.success) setDelivery(uniformCharge(res.data ?? []));
+      } catch {
+        // Left null: the copy then says a charge applies without naming it,
+        // which is true whatever the zones turn out to hold.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     // The session is unknown until hydration; deciding early would show a
@@ -448,6 +492,7 @@ export default function WeeklyMenu({ compact = false }: { compact?: boolean }) {
                     day={today}
                     row={rows.find((r) => r.day === today)}
                     compare={compare}
+                    delivery={delivery}
                     highlight
                   />
                   <SpotlightCard
@@ -455,6 +500,7 @@ export default function WeeklyMenu({ compact = false }: { compact?: boolean }) {
                     day={tomorrow}
                     row={rows.find((r) => r.day === tomorrow)}
                     compare={compare}
+                    delivery={delivery}
                   />
                 </div>
 
@@ -548,10 +594,16 @@ export default function WeeklyMenu({ compact = false }: { compact?: boolean }) {
 
                   {mobileRow && (
                     <div className="@container mt-4 rounded-2xl border border-ink-200 bg-white px-5 pb-1 shadow-card">
-                      {compare && <PriceHeadings />}
+                      {compare && <PriceHeadings delivery={delivery} />}
                       <div className="divide-y divide-ink-100">
                         {SLOTS.map((slot) => (
-                          <MealRow key={slot.key} row={mobileRow} slot={slot} compare={compare} />
+                          <MealRow
+                            key={slot.key}
+                            row={mobileRow}
+                            slot={slot}
+                            compare={compare}
+                            delivery={delivery}
+                          />
                         ))}
                       </div>
                     </div>

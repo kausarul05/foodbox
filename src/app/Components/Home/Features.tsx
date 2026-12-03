@@ -1,9 +1,11 @@
-import { CalendarX2, ChefHat, HandCoins, ShieldCheck, Users, Wallet } from 'lucide-react';
+import { CalendarX2, ChefHat, HandCoins, PiggyBank, ShieldCheck, Users, Wallet } from 'lucide-react';
 import SectionHeading from '@/components/ui/SectionHeading';
+import { bn } from '@/lib/format';
+import { COD_MEAL_SURCHARGE } from '@/lib/rules';
 
 /**
- * Each card carries its own accent so the grid reads as six distinct promises
- * rather than one grey block.
+ * Each card carries its own accent so the grid reads as seven distinct
+ * promises rather than one grey block.
  *
  * NOTE: these are illustrated with colour + iconography, not photographs —
  * the project ships only a logo and one banner image, and repeating the banner
@@ -12,6 +14,16 @@ import SectionHeading from '@/components/ui/SectionHeading';
  * already reserves the space for one.
  */
 const FEATURES = [
+  {
+    icon: PiggyBank,
+    title: 'সাশ্রয়ী মূল্য',
+    // Read, not typed: the same constant mealPrice() charges a cash customer,
+    // so this card cannot drift from what the server actually bills.
+    body: `সাবস্ক্রিপশন থাকলে প্রতি বেলার খাবারে ${bn(COD_MEAL_SURCHARGE)} টাকা কম, আর ডেলিভারি একেবারে ফ্রি।`,
+    ring: 'group-hover:border-lime-200',
+    wash: 'from-lime-100 to-green-50',
+    chip: 'bg-lime-600 text-white',
+  },
   {
     icon: ChefHat,
     title: 'ঘরোয়া রান্না',
@@ -78,11 +90,11 @@ export default function Features() {
           subtitle="আমরা শুধু খাবার পৌঁছে দিই না — পুরো রুটিনটাই সহজ করে দিই।"
         />
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 flex flex-wrap justify-center gap-5">
           {FEATURES.map((feature) => (
             <article
               key={feature.title}
-              className={`group relative overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-card transition duration-300 hover:-translate-y-1.5 hover:shadow-lift ${feature.ring}`}
+              className={`group relative w-full overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-card transition duration-300 hover:-translate-y-1.5 hover:shadow-lift sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.834rem)] ${feature.ring}`}
             >
               {/* Illustrated header — replace with an <Image> when photos exist. */}
               <div className={`relative h-28 bg-gradient-to-br ${feature.wash}`}>
