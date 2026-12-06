@@ -56,6 +56,26 @@ function menuCycleTotal(menu: MenuPrices[]) {
 }
 
 /**
+ * The joining food float is rounded down to a multiple of this.
+ *
+ * A week of meals divided by seven is almost never a whole number, so three
+ * days of it used to land on figures like ৳552.86 — rounded up, ৳553, which
+ * made joining ৳1,143 on ৸্ট্যান্ডার্ড and ৳921 on বেসিক. The owner asked for
+ * the stray taka to go on 7 Dec 2026: this is a number a customer types into
+ * bKash and reads back off their statement, and a round ten is what people
+ * send. Rounding is applied to the float alone, never to the total — the fee
+ * and the deposit are exact amounts, and the breakdown on screen has to add up
+ * to the figure above it.
+ *
+ * Down, not to the nearest: the owner's complaint was about asking for more
+ * than expected, and the few taka are the customer's own money sitting in
+ * their wallet either way. A float that comes out under a tenth of this is
+ * still charged this much, because a package with priced food must not ask for
+ * ৳0 of it.
+ */
+const JOINING_FLOAT_ROUNDING = 10;
+
+/**
  * JOINING_FLOAT_DAYS of food on a package's menu, at wallet prices.
  *
  * The menu holds one row per day, so this is the daily average times the float
@@ -67,12 +87,16 @@ function menuCycleTotal(menu: MenuPrices[]) {
  *
  * A meal with no name is not on the menu that day and cannot be ordered, so it
  * is not counted — the same test Order.tsx uses before offering a meal. Wallet
- * prices, no COD surcharge: a subscriber pays from the wallet. Rounded up, so
- * the float covers the days rather than falling a taka short of them.
+ * prices, no COD surcharge: a subscriber pays from the wallet. The result is a
+ * round JOINING_FLOAT_ROUNDING, so the whole joining payment is a figure that
+ * can be sent through bKash without a stray taka on the end.
  */
 export function joiningFoodTotal(menu: MenuPrices[]) {
   if (menu.length === 0) return 0;
-  return Math.ceil((menuCycleTotal(menu) / menu.length) * JOINING_FLOAT_DAYS);
+  const float = (menuCycleTotal(menu) / menu.length) * JOINING_FLOAT_DAYS;
+  if (float <= 0) return 0;
+  const rounded = Math.floor(float / JOINING_FLOAT_ROUNDING) * JOINING_FLOAT_ROUNDING;
+  return Math.max(JOINING_FLOAT_ROUNDING, rounded);
 }
 
 /**

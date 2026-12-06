@@ -135,8 +135,8 @@ export default function Packages() {
     const agreed = await confirm({
       title: 'শুধু সাবস্ক্রিপশন ফি ফেরতযোগ্য নয়',
       message: plan
-        ? `প্রথমবার সাবস্ক্রাইব করতে ${taka(plan.minimum)} পাঠাতে হবে — ${pkg.title} প্যাকেজের ফি ${taka(pkg.price)}, ${bn(JOINING_FLOAT_DAYS)} দিনের খাবারের ${taka(plan.food)}, আর খাবারের বক্সের ${taka(BOX_DEPOSIT)} ডিপোজিট। এর মধ্যে শুধু ফি'র ${taka(pkg.price)} ফেরতযোগ্য নয় — বাকি ${taka(plan.minimum - pkg.price)} আপনার ওয়ালেটেই থাকবে, খাবার ডেলিভারি হলে তখন কাটা হবে।`
-        : `${pkg.title} প্যাকেজের সাবস্ক্রিপশন ফি ${taka(pkg.price)}। অনুমোদনের পর এই টাকা কোনো অবস্থাতেই ফেরত দেওয়া হবে না — সাবস্ক্রিপশন বাতিল করলেও না।`,
+        ? `প্রথমবার ${pkg.title} নিতে ${taka(plan.minimum)} পাঠাতে হবে — ফি ${taka(pkg.price)}, ${bn(JOINING_FLOAT_DAYS)} দিনের খাবারের ${taka(plan.food)}, আর খাবারের বক্সের ${taka(BOX_DEPOSIT)} ডিপোজিট। এর মধ্যে শুধু ফি'র ${taka(pkg.price)} ফেরতযোগ্য নয় — বাকি ${taka(plan.minimum - pkg.price)} আপনার ওয়ালেটেই থাকবে, খাবার ডেলিভারি হলে তখন কাটা হবে।`
+        : `${pkg.title} নিতে সাবস্ক্রিপশন ফি ${taka(pkg.price)}। অনুমোদনের পর এই টাকা কোনো অবস্থাতেই ফেরত দেওয়া হবে না — সাবস্ক্রিপশন বাতিল করলেও না।`,
       confirmLabel: 'বুঝেছি, এগিয়ে যান',
       tone: 'warning',
     });

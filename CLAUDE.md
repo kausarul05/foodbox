@@ -417,22 +417,33 @@ Every top-up is at least `MIN_RECHARGE` (৳50) and otherwise any amount — the
 flat ৳1,200 first-top-up minimum is gone, because **joining is now one payment**
 (see below).
 
-Subscription fees (৳70 / ৳90 / ৳120 for 30 days) are non-refundable; the customer
-confirms a popup before paying.
+Subscription fees are the `price` on the package row and run 30 days — ৳290 on
+বেসিক and ৳390 on স্ট্যান্ডার্ড as of 7 Dec 2026. They are non-refundable; the
+customer confirms a popup before paying.
 
 **Joining is one payment.** A first-time subscriber sends the fee,
 `JOINING_FLOAT_DAYS` (3) of meals from their package's menu, and the box
-deposit together — ৳821 on বেসিক and ৳1,043 on স্ট্যান্ডার্ড at the menu prices
-of 4 Nov 2026. `joiningMinimum()` / `joiningFoodTotal()` in `src/lib/rules.ts`
-compute it, `POST /api/subscriptions` enforces it, and `Packages.tsx` shows the
-breakdown. "First time" means no approved `Transaction` yet; a returning
-customer owes the fee alone and may send more.
+deposit together — ৳920 on বেসিক and ৳1,140 on স্ট্যান্ডার্ড at the fees and menu
+prices of 7 Dec 2026. `joiningMinimum()` / `joiningFoodTotal()` in
+`src/lib/rules.ts` compute it, `POST /api/subscriptions` enforces it, and
+`Packages.tsx` shows the breakdown. "First time" means no approved
+`Transaction` yet; a returning customer owes the fee alone and may send more.
 
 The food float is the menu's **daily average times the float**, not the days
 that happen to come next: Friday lunch is ৳130 against ৳55 the rest of the week,
 so pricing the next three days would quote two people who joined a day apart
 different amounts for the same thing. It was 7 days until 4 Nov 2026 (৳1,295 /
 ৳1,680), which was a lot to ask before anyone had tasted the food.
+
+**The float is rounded down to a whole ৳10**, because a week of meals over seven
+days is not a whole number: ৳1,290 of স্ট্যান্ডার্ড food is ৳184.2857 a day, so three
+days of it was rounded up to ৳553 and joining came to ৳1,143 — ৳921 on বেসিক the
+same way. The owner asked for the stray taka to go on 7 Dec 2026: this figure
+is typed into bKash and read back off a statement. Round the **float**, never
+the total — the fee and the deposit are exact, and the breakdown on screen has
+to add up to the figure above it. Rounding down rather than to the nearest ten
+is deliberate: the complaint was about being asked for more than expected, and
+those few taka stay the customer's money in their wallet either way.
 
 `Subscription.amount` stays the **fee alone** — it is what `profit-stats` counts
 as revenue, so putting the total there would book the customer's own food money as
